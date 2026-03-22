@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Coffee Brew Companion</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&family=Playfair+Display:wght@400;500;600;700&display=swap');
+:root{--bg:#0a0a0a;--surface:#151515;--surface2:#1e1e1e;--surface3:#282828;--amber:#e8a838;--amber-dim:#b8842a;--amber-glow:rgba(232,168,56,0.15);--text:#f0ece4;--text2:#a09888;--text3:#6a6258;--blue:#4a8fd4;--red:#d44a4a;--green:#4ad464;--radius:16px;--radius-sm:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100%;overflow:hidden;overscroll-behavior:none}
+.app{max-width:430px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.screen{display:none;flex-direction:column;height:100%;overflow-y:auto;overflow-x:hidden}.screen.active{display:flex}.screen::-webkit-scrollbar{display:none}
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;flex-shrink:0;z-index:10;background:linear-gradient(to bottom,var(--bg) 60%,transparent);position:sticky;top:0}
+.header h1{font-family:'Playfair Display',serif;font-size:18px;font-weight:500}
+.header-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:none;color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}.header-btn:hover{background:var(--surface3)}
+.tab-bar{display:flex;justify-content:space-around;align-items:center;padding:8px 16px 28px;background:var(--surface);flex-shrink:0;border-top:1px solid rgba(255,255,255,0.05)}
+.tab-item{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;color:var(--text3);font-size:10px;cursor:pointer;padding:4px 12px;font-family:'DM Sans',sans-serif}
+.tab-item svg{width:22px;height:22px}.tab-item.active{color:var(--amber)}.tab-item.active svg{filter:drop-shadow(0 0 6px rgba(232,168,56,0.4))}
+.methods-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:20px 30px;flex:1}
+.method-card:last-child:nth-child(odd){grid-column:1/-1;justify-self:center}
+.method-card{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:transform 0.2s}.method-card:active{transform:scale(0.95)}
+.method-icon{width:90px;height:90px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;border:2px solid transparent;transition:border-color 0.3s,box-shadow 0.3s}
+.method-card:hover .method-icon{border-color:var(--amber);box-shadow:0 0 20px var(--amber-glow)}
+.method-icon svg{width:44px;height:44px;stroke:var(--text);stroke-width:1.5;fill:none}.method-icon .accent{stroke:var(--amber)}
+.method-name{font-size:12px;color:var(--text2);text-align:center;line-height:1.3}
+.recipe-list{padding:16px 20px;flex:1}
+.recipe-card{background:var(--surface);border-radius:var(--radius);padding:18px;margin-bottom:12px;cursor:pointer;transition:background 0.2s;border:1px solid transparent}
+.recipe-card:hover{background:var(--surface2);border-color:rgba(232,168,56,0.2)}
+.recipe-card h3{font-size:15px;font-weight:500;margin-bottom:6px}.recipe-card p{font-size:12px;color:var(--text2);line-height:1.5}
+.recipe-meta{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.recipe-meta span{font-size:11px;color:var(--amber);background:var(--amber-glow);padding:3px 10px;border-radius:20px}
+.prepare-content{padding:0 20px 20px;flex:1;display:flex;flex-direction:column}
+.dripper-info{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.06)}
+.dripper-info .icon-circle{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center}
+.dripper-info .icon-circle svg{width:24px;height:24px;stroke:var(--text);stroke-width:1.5;fill:none}.dripper-info .icon-circle svg .accent{stroke:var(--amber)}
+.dripper-label h3{font-size:15px;font-weight:500}.dripper-label p{font-size:12px;color:var(--text2)}
+.dripper-info .arrow{margin-left:auto;color:var(--amber);font-size:20px;cursor:pointer}
+.bean-selector{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer}
+.bean-selector .plus-circle{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--amber);font-size:22px}
+.bean-selector span{font-size:14px;color:var(--text2);flex:1}.bean-selector .arrow{color:var(--amber);font-size:20px}
+.recipe-circle-container{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 0}
+.recipe-circle{width:260px;height:260px;border-radius:50%;position:relative;background:radial-gradient(circle at 30% 30%,var(--surface2) 0%,var(--surface) 50%,#0d1a1a 100%);box-shadow:0 0 40px rgba(0,0,0,0.5),inset 0 0 30px rgba(0,0,0,0.3)}
+.recipe-circle::before{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,0.06)}
+.recipe-divider-h,.recipe-divider-v{position:absolute;background:rgba(255,255,255,0.08)}
+.recipe-divider-h{width:60%;height:1px;top:50%;left:20%}.recipe-divider-v{width:1px;height:60%;top:20%;left:50%}
+.recipe-quad{position:absolute;width:50%;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;transition:background 0.2s;z-index:2}
+.recipe-quad:active{background:rgba(255,255,255,0.05)}
+.recipe-quad.tl{top:12%;left:0}.recipe-quad.tr{top:12%;right:0}.recipe-quad.bl{bottom:12%;left:0}.recipe-quad.br{bottom:12%;right:0}
+.recipe-quad label{font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;pointer-events:none}
+.recipe-quad .val{font-size:22px;font-weight:600;color:var(--amber);margin-top:2px;pointer-events:none}
+.start-btn-container{padding:16px 0 8px;display:flex;justify-content:center}
+.start-btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--surface3);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s}
+.start-btn:hover{border-color:var(--amber);box-shadow:0 0 20px var(--amber-glow)}
+.start-btn svg{width:28px;height:28px;fill:var(--amber)}
+.brewing-screen{background:var(--bg)}
+.brewing-header{text-align:center;padding:16px 20px 4px;flex-shrink:0}
+.brewing-header h2{font-size:16px;font-weight:500}
+.brewing-timer{font-size:52px;font-weight:300;text-align:center;padding:2px 0;font-variant-numeric:tabular-nums;letter-spacing:-2px;flex-shrink:0}
+.brew-target-time{text-align:center;font-size:13px;color:var(--text2);padding:0 0 8px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.brew-target-time span{color:var(--amber);font-weight:500}
+.brew-visual-container{flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:10px 16px}
+.brew-circle{width:270px;height:270px;border-radius:50%;position:relative;background:var(--surface);overflow:hidden;box-shadow:0 4px 30px rgba(0,0,0,0.5),inset 0 0 20px rgba(0,0,0,0.3)}
+.brew-circle::before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--surface3);z-index:5}
+.water-fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,#5b9bd5 0%,#3a7bc8 40%,#2a5fa0 100%);transition:height 0.15s linear;overflow:hidden}
+.water-fill::before{content:'';position:absolute;top:-8px;left:-10%;right:-10%;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath d='M0,60 C200,20 400,100 600,60 C800,20 1000,100 1200,60 L1200,120 L0,120Z' fill='%235b9bd5'/%3E%3C/svg%3E") repeat-x;background-size:400px 20px;animation:wave 3s linear infinite}
+.water-fill::after{content:'';position:absolute;top:-6px;left:-10%;right:-10%;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cpath d='M0,60 C200,100 400,20 600,60 C800,100 1000,20 1200,60 L1200,120 L0,120Z' fill='rgba(255,255,255,0.08)'/%3E%3C/svg%3E") repeat-x;background-size:350px 16px;animation:wave 4s linear infinite reverse}
+@keyframes wave{from{background-position-x:0}to{background-position-x:400px}}
+.brew-target-weight{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;text-align:center}
+.brew-target-weight .target{font-size:48px;font-weight:300}
+.brew-info-row{display:flex;justify-content:space-around;width:200px;margin-top:8px}
+.brew-info-row div{text-align:center}
+.brew-info-row label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+.brew-info-row .val{font-size:16px;font-weight:500}
+.pour-indicator{position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:12px;height:80px;border-radius:6px;background:var(--surface3);overflow:hidden}
+.pour-indicator-fill{position:absolute;bottom:0;width:100%;background:var(--green);border-radius:6px;transition:height 0.3s}
+.brew-instruction{text-align:center;padding:12px 20px 6px;font-size:14px;color:var(--text2);line-height:1.5;flex-shrink:0;min-height:56px;white-space:pre-line}
+.brew-controls{display:flex;justify-content:center;gap:4px;padding:6px 20px 16px;flex-shrink:0}
+.brew-ctrl-btn{width:56px;height:56px;border-radius:16px;background:var(--surface2);border:none;color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.brew-ctrl-btn.primary{width:64px;background:var(--surface3)}.brew-ctrl-btn:hover{background:var(--surface3)}
+.brew-start-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:20;backdrop-filter:blur(4px)}
+.brew-start-btn{width:100px;height:100px;border-radius:50%;border:3px solid var(--amber);background:rgba(232,168,56,0.1);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:all 0.3s}
+.brew-start-btn:hover{background:rgba(232,168,56,0.2);box-shadow:0 0 30px var(--amber-glow)}
+.brew-start-btn svg{width:32px;height:32px;fill:var(--amber)}
+.brew-start-btn span{font-size:11px;color:var(--amber);font-weight:600;letter-spacing:1px}
+.brew-finish-btn{padding:16px 48px;border:none;border-radius:var(--radius);background:var(--amber);color:var(--bg);font-size:16px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;box-shadow:0 4px 20px rgba(232,168,56,0.4)}.brew-finish-btn:hover{background:var(--amber-dim)}
+.summary-content{padding:0 20px 20px;flex:1}
+.summary-tabs{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:20px}
+.summary-tab{flex:1;padding:10px 8px;border:none;border-radius:8px;background:transparent;color:var(--text3);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500}.summary-tab.active{background:var(--surface3);color:var(--text)}
+.summary-panel{display:none}.summary-panel.active{display:block}
+.pour-chart{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.pour-chart h4{font-size:13px;color:var(--text2);margin-bottom:4px}
+.pour-chart .date{font-size:11px;color:var(--text3);margin-bottom:12px}
+.pour-chart canvas{width:100%;height:140px}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,0.04);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+.summary-cell{background:var(--surface);padding:16px 12px;text-align:center;cursor:pointer;transition:background 0.2s}.summary-cell:active{background:var(--surface2)}
+.summary-cell label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;display:block}
+.summary-cell .val{font-size:18px;font-weight:600;color:var(--amber);margin-top:4px}
+.taste-grid-container{background:var(--surface);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.taste-grid{width:200px;height:200px;margin:0 auto;position:relative;border:1px solid rgba(255,255,255,0.15)}
+.taste-grid::before,.taste-grid::after{content:'';position:absolute;background:rgba(255,255,255,0.08)}
+.taste-grid::before{width:100%;height:1px;top:33.3%;left:0}.taste-grid::after{width:100%;height:1px;top:66.6%;left:0}
+.taste-grid .vline1,.taste-grid .vline2{position:absolute;width:1px;height:100%;background:rgba(255,255,255,0.08)}
+.taste-grid .vline1{left:33.3%}.taste-grid .vline2{left:66.6%}
+.taste-dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--amber);border:2px solid var(--text);transform:translate(-50%,-50%);cursor:grab;z-index:5;box-shadow:0 0 10px var(--amber-glow)}
+.taste-slider-group{margin-top:24px}
+.taste-slider{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.taste-slider label{font-size:12px;color:var(--text2);min-width:50px}.taste-slider label:last-child{text-align:right}
+.taste-slider input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--surface3);border-radius:2px;outline:none}
+.taste-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--text);cursor:pointer}
+.cup-profile-container{background:var(--surface);border-radius:var(--radius);padding:20px}
+.cup-item{margin-bottom:16px}.cup-item:last-child{margin-bottom:0}
+.cup-item-header{display:flex;justify-content:space-between;margin-bottom:8px}.cup-item-header span{font-size:13px}.cup-item-header .score{color:var(--amber);font-weight:600}
+.cup-bar{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;cursor:pointer}
+.cup-bar-fill{height:100%;background:var(--amber);border-radius:3px;transition:width 0.3s}
+.rating-container{display:flex;align-items:center;gap:4px;margin:16px 0}
+.rating-container label{font-size:13px;margin-right:8px}
+.star-btn{background:none;border:none;font-size:24px;cursor:pointer;color:var(--text3);transition:color 0.2s}.star-btn.active{color:var(--amber)}
+.history-list{padding:16px 20px;flex:1}
+.history-card{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:12px;cursor:pointer;transition:background 0.2s}.history-card:active{background:var(--surface2)}
+.history-card .date{font-size:11px;color:var(--text3)}.history-card h3{font-size:14px;margin:4px 0}.history-card .bean{font-size:12px;color:var(--amber)}
+.history-meta-row{display:flex;gap:12px;margin-top:8px}.history-meta-row span{font-size:11px;color:var(--text2)}
+.history-stars{color:var(--amber);font-size:12px;margin-top:4px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:flex-end;justify-content:center}.modal-overlay.active{display:flex}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:430px;max-height:80vh;display:flex;flex-direction:column;animation:slideUp 0.3s ease-out}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 12px}.modal-header h3{font-size:16px}
+.modal-close{width:30px;height:30px;border-radius:50%;background:var(--surface3);border:none;color:var(--text2);font-size:16px;cursor:pointer}
+.modal-body{padding:0 20px 20px;overflow-y:auto;flex:1}
+.modal-tabs{display:flex;gap:4px;padding:4px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:16px}
+.modal-tab{flex:1;padding:8px;border:none;border-radius:6px;background:transparent;color:var(--text3);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif}.modal-tab.active{background:var(--surface3);color:var(--text)}
+.bean-input{width:100%;padding:12px 16px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none}.bean-input:focus{border-color:var(--amber)}.bean-input::placeholder{color:var(--text3)}
+.bean-input-group{margin-bottom:16px}
+.catalog-country{margin-bottom:12px}.catalog-country h4{font-size:12px;color:var(--amber);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-left:4px}
+.catalog-bean{padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:6px;cursor:pointer;transition:background 0.2s}.catalog-bean:hover{background:var(--surface3)}
+.catalog-bean .name{font-size:13px;margin-bottom:2px}.catalog-bean .flavor{font-size:11px;color:var(--text3)}
+.edit-field{margin-bottom:16px}.edit-field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.edit-row{display:flex;align-items:center;gap:8px}
+.edit-input{width:80px;padding:10px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-size:16px;text-align:center;font-family:'DM Sans',sans-serif;outline:none}.edit-input:focus{border-color:var(--amber)}
+.edit-unit{font-size:13px;color:var(--text3)}
+.btn-primary{width:100%;padding:14px;border:none;border-radius:var(--radius-sm);background:var(--amber);color:var(--bg);font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px}.btn-primary:hover{background:var(--amber-dim)}
+.btn-secondary{width:100%;padding:14px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}.empty-state p{font-size:14px}
+.fav-bean-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:6px;cursor:pointer}
+.fav-bean-item .name{font-size:13px}.fav-bean-remove{background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer}
+.section-title{font-size:13px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;padding:16px 20px 8px;font-family:'DM Sans',sans-serif}
+.notes-area{width:100%;min-height:80px;padding:12px 16px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;resize:vertical}.notes-area:focus{border-color:var(--amber)}.notes-area::placeholder{color:var(--text3)}
+.done-btn{position:absolute;top:12px;right:20px;width:38px;height:38px;border-radius:50%;background:var(--amber);border:none;color:var(--bg);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+/* Flavor Selector */
+.flavor-section{background:var(--surface);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.flavor-selected-tags{display:flex;flex-wrap:wrap;gap:8px;min-height:32px;margin-bottom:16px}
+.flavor-selected-tags:empty::before{content:'タップしてフレーバーを追加...';color:var(--text3);font-size:13px}
+.flavor-tag{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;font-size:12px;background:var(--amber-glow);color:var(--amber);border:1px solid rgba(232,168,56,0.3);animation:tagIn 0.2s ease-out}
+@keyframes tagIn{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
+.flavor-tag .tag-remove{cursor:pointer;opacity:0.6;font-size:14px;line-height:1;margin-left:2px}.flavor-tag .tag-remove:hover{opacity:1}
+.flavor-add-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;border:1px dashed rgba(255,255,255,0.15);background:transparent;color:var(--text2);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s}
+.flavor-add-btn:hover{border-color:var(--amber);color:var(--amber)}
+.flavor-add-btn svg{width:14px;height:14px}
+.flavor-picker-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:150;align-items:flex-end;justify-content:center}.flavor-picker-overlay.active{display:flex}
+.flavor-picker{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:430px;max-height:75vh;display:flex;flex-direction:column;animation:slideUp 0.3s ease-out}
+.fp-header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 12px;flex-shrink:0}
+.fp-header h3{font-size:16px;font-weight:500}
+.fp-breadcrumb{display:flex;align-items:center;gap:6px;padding:0 20px 12px;flex-shrink:0;font-size:12px;color:var(--text3)}
+.fp-breadcrumb span{cursor:pointer;transition:color 0.2s}.fp-breadcrumb span:hover{color:var(--amber)}
+.fp-breadcrumb .bc-sep{color:var(--text3);opacity:0.4}
+.fp-breadcrumb .bc-current{color:var(--text);font-weight:500}
+.fp-search{padding:0 20px 12px;flex-shrink:0}
+.fp-search input{width:100%;padding:10px 14px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.fp-search input:focus{border-color:var(--amber)}
+.fp-search input::placeholder{color:var(--text3)}
+.fp-list{flex:1;overflow-y:auto;padding:0 20px 20px}
+.fp-category{margin-bottom:6px}
+.fp-cat-btn{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background 0.2s;text-align:left}
+.fp-cat-btn:active{background:var(--surface2)}
+.fp-cat-btn .fp-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.fp-cat-btn .fp-arrow{margin-left:auto;color:var(--text3);font-size:16px}
+.fp-cat-btn .fp-label{flex:1}.fp-cat-btn .fp-sublabel{font-size:11px;color:var(--text3);margin-top:2px}
+.fp-item-btn{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.2s;text-align:left;margin-bottom:4px}
+.fp-item-btn:active{background:var(--surface2)}
+.fp-item-btn.selected{background:var(--amber-glow);border:1px solid rgba(232,168,56,0.3);color:var(--amber)}
+.fp-item-btn .fp-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--surface3);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;transition:all 0.2s}
+.fp-item-btn.selected .fp-check{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.flavor-memo{margin-top:12px}
+.flavor-memo label{font-size:12px;color:var(--text2);display:block;margin-bottom:6px}
+
+.inline-edit-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center}.inline-edit-overlay.active{display:flex}
+.inline-edit-box{background:var(--surface2);border-radius:var(--radius);padding:24px;width:280px;text-align:center}
+.inline-edit-box h4{font-size:14px;margin-bottom:16px;color:var(--text2)}
+.inline-edit-box input,.inline-edit-box select{width:100%;padding:12px;border:1px solid var(--surface3);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:18px;text-align:center;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:12px}
+.inline-edit-box input:focus,.inline-edit-box select:focus{border-color:var(--amber)}
+.inline-edit-box .btn-row{display:flex;gap:8px}.inline-edit-box .btn-row button{flex:1;padding:10px;border-radius:var(--radius-sm);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
+.inline-edit-box .btn-cancel{background:var(--surface3);border:none;color:var(--text2)}.inline-edit-box .btn-ok{background:var(--amber);border:none;color:var(--bg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="screen active" id="screen-methods"><div class="header"><div></div><h1>Prepare Coffee</h1><div></div></div><div class="section-title">Brew Methods</div><div style="padding:0 20px 8px;font-size:13px;color:var(--text2);">使用するドリッパーを選んでください</div><div class="methods-grid" id="methodsGrid"></div></div>
+<div class="screen" id="screen-drippers"><div class="header"><button class="header-btn" onclick="showScreen('screen-methods')">‹</button><h1 id="drippersTitle">ドリッパー</h1><div></div></div><div class="recipe-list" id="dripperList"></div></div>
+<div class="screen" id="screen-recipes"><div class="header"><button class="header-btn" onclick="showScreen('screen-drippers')">‹</button><h1 id="recipesTitle">レシピ選択</h1><div></div></div><div class="recipe-list" id="recipeList"></div></div>
+<div class="screen" id="screen-prepare"><div class="header"><button class="header-btn" onclick="goBackFromPrepare()">‹</button><h1>Prepare Coffee</h1><button class="header-btn" onclick="openEditRecipe()">⋯</button></div><div class="prepare-content"><div class="dripper-info" id="dripperInfo"></div><div class="bean-selector" onclick="openBeanModal()"><div class="plus-circle">+</div><span id="beanLabel">Select coffee beans</span><span class="arrow">›</span></div><div class="recipe-circle-container"><div class="recipe-circle"><div class="recipe-divider-h"></div><div class="recipe-divider-v"></div><div class="recipe-quad tl" onclick="inlineEdit('coffee')"><label>COFFEE</label><div class="val" id="rcCoffee">20g</div></div><div class="recipe-quad tr" onclick="inlineEdit('water')"><label>WATER</label><div class="val" id="rcWater">300g</div></div><div class="recipe-quad bl" onclick="inlineEdit('grind')"><label>GRINDER</label><div class="val" id="rcGrinder">Coarse</div></div><div class="recipe-quad br" onclick="inlineEdit('temp')"><label>TEMP</label><div class="val" id="rcTemp">92℃</div></div></div></div><div class="start-btn-container"><button class="start-btn" onclick="startBrewing()"><svg viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19"/></svg></button></div></div></div>
+<div class="screen brewing-screen" id="screen-brewing" style="position:relative;"><div class="brewing-header"><button class="header-btn" onclick="cancelBrewing()" style="position:absolute;left:20px;top:12px;background:var(--surface2);color:var(--amber);">✕</button><h2 id="brewDripperName">Hario V60</h2></div><div class="brewing-timer" id="brewTimer">00:00.0</div><div class="brew-target-time" id="brewTargetTime">Target Time　<span>1投目 00:00</span></div><div class="brew-visual-container"><div class="brew-circle"><div class="water-fill" id="waterFill" style="height:0%"></div><div class="brew-target-weight"><div class="target" id="brewTargetWeight">0.0g</div><div class="brew-info-row"><div><label>WEIGHT</label><div class="val" id="brewCurrentWeight">0g</div></div><div><label>POUR</label><div class="val" id="brewPourAmt">0g</div></div></div></div></div><div class="pour-indicator"><div class="pour-indicator-fill" id="pourIndicator" style="height:0%"></div></div></div><div class="brew-instruction" id="brewInstruction">「開始」を押してスタート</div><div class="brew-controls" id="brewControls"><button class="brew-ctrl-btn" onclick="prevPour()">‹</button><button class="brew-ctrl-btn primary" id="brewPlayPause" onclick="toggleBrewPause()">⏸</button><button class="brew-ctrl-btn" onclick="nextPour()">›</button></div><div class="brew-start-overlay" id="brewStartOverlay"><button class="brew-start-btn" onclick="actuallyStartBrew()"><svg viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19"/></svg><span>開始</span></button></div></div>
+<div class="screen" id="screen-summary"><div class="header" style="position:relative;"><button class="header-btn" onclick="showScreen('screen-methods')">‹</button><h1>All Done!</h1><button class="done-btn" onclick="saveRecord()">✓</button></div><div class="summary-tabs"><button class="summary-tab active" onclick="switchSummaryTab('summary')">Summary</button><button class="summary-tab" onclick="switchSummaryTab('taste')">Taste Profile</button><button class="summary-tab" onclick="switchSummaryTab('cup')">Flavor</button></div><div class="summary-content"><div class="summary-panel active" id="panel-summary"><div class="pour-chart"><h4>⇄ Pouring trend</h4><div class="date" id="summaryDate"></div><canvas id="pourChartCanvas" height="140"></canvas></div><div class="summary-grid" id="summaryGrid"></div><div class="rating-container" id="ratingContainer"><label>Rating</label></div><div style="margin-top:12px;"><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:6px;">Notes</label><textarea class="notes-area" id="brewNotes" placeholder="Add brewing notes..."></textarea></div></div><div class="summary-panel" id="panel-taste"><div class="taste-grid-container"><div style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">STRONG / MUDDY</div><div class="taste-grid" id="tasteGrid"><div class="vline1"></div><div class="vline2"></div><div class="taste-dot" id="tasteDot"></div></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span style="font-size:11px;color:var(--text3);text-transform:uppercase;">SOUR<br>ACIDIC</span><span style="font-size:11px;color:var(--text3);text-transform:uppercase;text-align:right;">BITTER<br>HARSH</span></div><div style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px;text-transform:uppercase;letter-spacing:1px;">WEAK / WATERY</div></div><div class="taste-slider-group"><div class="taste-slider"><label>Sour</label><input type="range" min="0" max="100" value="50" id="tasteX" oninput="updateTasteDot()"><label>Bitter</label></div><div class="taste-slider"><label>Weak</label><input type="range" min="0" max="100" value="50" id="tasteY" oninput="updateTasteDot()"><label>Strong</label></div></div></div><div class="summary-panel" id="panel-cup"><div class="flavor-section"><div style="font-size:13px;color:var(--text2);margin-bottom:12px;">感じたフレーバーを選んでください</div><div class="flavor-selected-tags" id="flavorTags"></div><button class="flavor-add-btn" onclick="openFlavorPicker()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>フレーバーを追加</button></div><div class="flavor-memo"><label>フレーバーメモ</label><textarea class="notes-area" id="flavorMemo" placeholder="例：全体的にベリー感が強く、後味にチョコレートのような甘さを感じた..."></textarea></div></div></div></div>
+<div class="screen" id="screen-history"><div class="header"><div></div><h1>Activity</h1><div></div></div><div class="history-list" id="historyList"></div></div>
+<div class="screen" id="screen-history-detail"><div class="header"><button class="header-btn" onclick="showScreen('screen-history')">‹</button><h1>Brew Detail</h1><div></div></div><div class="summary-content" id="historyDetailContent"></div></div>
+<div class="tab-bar"><button class="tab-item active" onclick="switchTab('prepare')" id="tab-prepare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h16M8 4l-2 8h12l-2-8M6 12l-1 4h14l-1-4M10 4V2M14 4V2"/></svg><span>Prepare</span></button><button class="tab-item" onclick="switchTab('history')" id="tab-history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18M7 16l4-4 4 4 5-5"/></svg><span>Activity</span></button></div>
+<div class="modal-overlay" id="beanModal"><div class="modal-sheet"><div class="modal-header"><h3>Select Coffee Beans</h3><button class="modal-close" onclick="closeBeanModal()">✕</button></div><div class="modal-tabs"><button class="modal-tab active" onclick="switchBeanTab('input')" id="btab-input">入力</button><button class="modal-tab" onclick="switchBeanTab('favorites')" id="btab-favorites">お気に入り</button><button class="modal-tab" onclick="switchBeanTab('catalog')" id="btab-catalog">カタログ</button></div><div class="modal-body"><div id="beanTabInput"><div class="bean-input-group"><input type="text" class="bean-input" id="beanNameInput" placeholder="豆の名称を入力..."></div><button class="btn-primary" onclick="selectCustomBean()">決定</button><button class="btn-secondary" onclick="addToFavorites()">お気に入りに追加して選択</button></div><div id="beanTabFavorites" style="display:none;"><div id="favBeansList"></div></div><div id="beanTabCatalog" style="display:none;"><div id="catalogList"></div></div></div></div></div>
+<div class="modal-overlay" id="editModal"><div class="modal-sheet"><div class="modal-header"><h3>Edit Recipe</h3><button class="modal-close" onclick="closeEditModal()">✕</button></div><div class="modal-body" id="editModalBody"></div></div></div>
+<div class="flavor-picker-overlay" id="flavorPickerOverlay"><div class="flavor-picker"><div class="fp-header"><h3 id="fpTitle">フレーバーを選択</h3><button class="modal-close" onclick="closeFlavorPicker()">✕</button></div><div class="fp-breadcrumb" id="fpBreadcrumb"></div><div class="fp-search" id="fpSearchBox" style="display:none"><input type="text" id="fpSearchInput" placeholder="フレーバーを検索..." oninput="filterFlavors()"></div><div class="fp-list" id="fpList"></div></div></div>
+<div class="inline-edit-overlay" id="inlineEditOverlay"><div class="inline-edit-box" id="inlineEditBox"></div></div>
+
+<script>
+const DRIPPER_CATEGORIES=[
+{key:'cone',name:'円すい型',desc:'流速の自由度が高く、注ぎ方で味を変えやすい',icon:`<svg viewBox="0 0 60 60" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M15 15 L12 40 Q12 48 20 48 L40 48 Q48 48 48 40 L45 15"/><path d="M12 15 L48 15" class="accent" stroke-width="2"/><line x1="30" y1="48" x2="30" y2="54"/><line x1="22" y1="54" x2="38" y2="54"/></svg>`},
+{key:'trapezoid',name:'台形型',desc:'接触時間を取りやすく、甘さと厚みを出しやすい',icon:`<svg viewBox="0 0 60 60" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 14 L18 46 L42 46 L48 14Z"/><path d="M8 14 L52 14" class="accent" stroke-width="2"/><circle cx="26" cy="48" r="1.5" fill="currentColor" opacity="0.4"/><circle cx="34" cy="48" r="1.5" fill="currentColor" opacity="0.4"/></svg>`},
+{key:'wave',name:'ウェーブ型',desc:'平底で粉層が安定し、再現性が高い',icon:`<svg viewBox="0 0 60 60" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M14 16 L16 42 Q16 48 22 48 L38 48 Q44 48 44 42 L46 16"/><path d="M10 16 L50 16" class="accent" stroke-width="2"/><path d="M18 48 Q22 44 26 48 Q30 52 34 48 Q38 44 42 48" stroke-width="1.2" opacity="0.5"/></svg>`},
+{key:'hybrid',name:'ハイブリッド型',desc:'浸漬と透過を切り替えられる',icon:`<svg viewBox="0 0 60 60" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M17 12 L14 38 Q14 44 20 44 L40 44 Q46 44 46 38 L43 12"/><path d="M12 12 L48 12" class="accent" stroke-width="2"/><rect x="26" y="44" width="8" height="10" rx="2"/><circle cx="30" cy="49" r="2" class="accent"/></svg>`},
+{key:'other',name:'その他',desc:'個性的な設計のドリッパー',icon:`<svg viewBox="0 0 60 60" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M22 8 L16 24 Q14 30 20 30 Q14 30 16 36 L22 52"/><path d="M38 8 L44 24 Q46 30 40 30 Q46 30 44 36 L38 52"/><path d="M22 8 L38 8M22 52 L38 52"/><rect x="24" y="26" width="12" height="8" rx="1" class="accent" fill="none"/></svg>`}
+];
+
+const METHODS_DATA={
+v60:{name:'HARIO V60',cat:'cone',desc:'円すい型・大きな一つ穴。注ぎ方で流速が変わりやすく、味づくりの自由度が高い。',recipes:[
+{id:'v60-46',name:'4:6メソッド',author:'粕谷 哲',desc:'前半40%で味の方向性、後半60%で濃度感を調整。',coffee:20,water:300,grind:'粗挽き',temp:92,pours:5,totalTime:'3:45',steps:[{time:0,amount:50,cumulative:50},{time:45,amount:70,cumulative:120},{time:90,amount:60,cumulative:180},{time:135,amount:60,cumulative:240},{time:180,amount:60,cumulative:300}]},
+{id:'v60-rao',name:'Scott Rao V60',author:'Scott Rao',desc:'均一な蒸らしと大きめ注湯で再現性を高める。',coffee:20,water:330,grind:'中細挽き',temp:97,pours:3,totalTime:'4:15',steps:[{time:0,amount:60,cumulative:60,note:'蒸らし後にスピン'},{time:40,amount:140,cumulative:200},{time:80,amount:130,cumulative:330}]},
+{id:'v60-hoffmann',name:'Hoffmann 1Cup',author:'James Hoffmann',desc:'少量でも薄くなりにくい1杯用レシピ。',coffee:15,water:250,grind:'中細挽き',temp:95,pours:5,totalTime:'3:00',steps:[{time:0,amount:50,cumulative:50},{time:45,amount:50,cumulative:100},{time:70,amount:50,cumulative:150},{time:90,amount:50,cumulative:200},{time:110,amount:50,cumulative:250,note:'最後に軽くスワール'}]}
+]},
+origami:{name:'ORIGAMI',cat:'cone',desc:'フィルター選択で性格が変わるハイブリッド円すいドリッパー。',recipes:[
+{id:'origami-conical',name:'コニカル 5投',author:'ORIGAMI公式',desc:'軽やかで明るい味に。',coffee:15,water:250,grind:'中挽き',temp:91,pours:5,totalTime:'2:30',steps:[{time:0,amount:50,cumulative:50},{time:30,amount:50,cumulative:100},{time:60,amount:50,cumulative:150},{time:90,amount:50,cumulative:200},{time:120,amount:50,cumulative:250}]},
+{id:'origami-wave',name:'Wave 3投',author:'ORIGAMI公式',desc:'甘さとボディを出しやすい。',coffee:15,water:250,grind:'中挽き',temp:91,pours:3,totalTime:'1:30',steps:[{time:0,amount:60,cumulative:60},{time:30,amount:90,cumulative:150},{time:60,amount:100,cumulative:250}]},
+{id:'origami-kurasu',name:'Kurasu ORIGAMI',author:'Kurasu',desc:'細挽きで短時間抽出。',coffee:15,water:270,grind:'細挽き',temp:89,pours:3,totalTime:'1:20',steps:[{time:0,amount:40,cumulative:40},{time:30,amount:130,cumulative:170},{time:60,amount:100,cumulative:270}]}
+]},
+cafec:{name:'CAFEC Flower',cat:'cone',desc:'花びら状リブでスムーズな抜けと均一抽出。',recipes:[
+{id:'cafec-basic',name:'Flower 基本レシピ',author:'CAFEC',desc:'クリーンで甘さのあるカップを狙いやすい。',coffee:15,water:240,grind:'中挽き',temp:91,pours:4,totalTime:'2:45',steps:[{time:0,amount:40,cumulative:40},{time:40,amount:80,cumulative:120},{time:70,amount:60,cumulative:180},{time:100,amount:60,cumulative:240}]}
+]},
+kono:{name:'KONO式',cat:'cone',desc:'上部リブ少なめで初期流速穏やか。ネルドリップに近い厚み。',recipes:[
+{id:'kono-kurasu',name:'1投目重視レシピ',author:'Kurasu',desc:'ゆっくりした初期抽出で厚みと甘さ。',coffee:14,water:200,grind:'中細挽き',temp:90,pours:2,totalTime:'1:55',steps:[{time:0,amount:40,cumulative:40},{time:40,amount:160,cumulative:200}]},
+{id:'kono-pulse',name:'6投パルスレシピ',author:'Kurasu',desc:'少量ずつ刻んで豊かなボディと均一感。',coffee:16,water:240,grind:'中挽き',temp:91,pours:6,totalTime:'3:20',steps:[{time:0,amount:40,cumulative:40},{time:35,amount:40,cumulative:80},{time:50,amount:40,cumulative:120},{time:65,amount:40,cumulative:160},{time:80,amount:40,cumulative:200},{time:95,amount:40,cumulative:240}]}
+]},
+kalita101:{name:'Kalita 101/102',cat:'trapezoid',desc:'台形型・三つ穴。安定して甘さや厚みを出しやすい。',recipes:[
+{id:'kalita101-kurasu',name:'Hasami 101/102',author:'Kurasu',desc:'序盤に多めの湯量でしっかり濡らす。',coffee:15,water:240,grind:'中挽き',temp:90,pours:3,totalTime:'3:00',steps:[{time:0,amount:90,cumulative:90},{time:45,amount:90,cumulative:180},{time:75,amount:60,cumulative:240}]},
+{id:'kalita102-basic',name:'102 ベーシック多投',author:'Kalita',desc:'多投で湯位を安定させ厚みを出す。',coffee:25,water:400,grind:'中粗挽き',temp:93,pours:5,totalTime:'3:45',steps:[{time:0,amount:50,cumulative:50},{time:30,amount:90,cumulative:140},{time:60,amount:90,cumulative:230},{time:90,amount:85,cumulative:315},{time:120,amount:85,cumulative:400}]}
+]},
+melitta:{name:'Melitta',cat:'trapezoid',desc:'台形型。ボディが乗りやすい。パルス注湯と相性◎。',recipes:[
+{id:'melitta-even',name:'6投均等レシピ',author:'Melitta',desc:'30秒ブルーム後、15秒間隔で均等に積み上げ。',coffee:21,water:300,grind:'中粗挽き',temp:88,pours:6,totalTime:'3:10',steps:[{time:0,amount:50,cumulative:50},{time:30,amount:50,cumulative:100},{time:45,amount:50,cumulative:150},{time:60,amount:50,cumulative:200},{time:75,amount:50,cumulative:250},{time:90,amount:50,cumulative:300}]}
+]},
+bonmac:{name:'Bonmac',cat:'trapezoid',desc:'ゆっくりした落ち方でしっかりしたボディ。',recipes:[
+{id:'bonmac-basic',name:'1:15 ベーシック',author:'Bonmac',desc:'厚みのある甘さとバランス。',coffee:12,water:180,grind:'中挽き',temp:94,pours:4,totalTime:'2:45',steps:[{time:0,amount:30,cumulative:30},{time:45,amount:50,cumulative:80},{time:75,amount:50,cumulative:130},{time:105,amount:50,cumulative:180}]}
+]},
+kalita:{name:'Kalita Wave',cat:'wave',desc:'平底・三つ穴。甘さと再現性を出しやすい。',recipes:[
+{id:'kalita-stumptown',name:'Stumptown パルス',author:'Stumptown',desc:'蒸らし後に細かく注ぎ足す。',coffee:22,water:345,grind:'中挽き',temp:93,pours:5,totalTime:'2:50',steps:[{time:0,amount:50,cumulative:50,note:'ブルーム'},{time:45,amount:150,cumulative:200},{time:60,amount:50,cumulative:250},{time:80,amount:45,cumulative:295},{time:100,amount:50,cumulative:345}]},
+{id:'kalita-gh',name:'George Howell',author:'George Howell',desc:'15秒注いで15秒待つリズム。',coffee:25,water:390,grind:'中挽き',temp:96,pours:6,totalTime:'3:30',steps:[{time:0,amount:62.4,cumulative:62.4},{time:30,amount:66.3,cumulative:128.7},{time:60,amount:66.3,cumulative:195},{time:90,amount:62.4,cumulative:257.4},{time:120,amount:66.3,cumulative:323.7},{time:150,amount:66.3,cumulative:390}]},
+{id:'kalita-kurasu',name:'Kurasu 2023',author:'Kurasu',desc:'粗挽き・少ない注湯で透明感。',coffee:14,water:200,grind:'粗挽き',temp:92,pours:3,totalTime:'2:10',steps:[{time:0,amount:30,cumulative:30},{time:40,amount:30,cumulative:60},{time:70,amount:140,cumulative:200,note:'中心寄りに細く注ぐ'}]}
+]},
+april:{name:'April Dripper',cat:'wave',desc:'浅いベッドで透明感と甘さの両立を狙う設計。',recipes:[
+{id:'april-100',name:'100g+100g',author:'April',desc:'2投式で均一性と抜け感を両立。',coffee:12,water:200,grind:'細挽き',temp:91,pours:2,totalTime:'2:45',steps:[{time:0,amount:100,cumulative:100,note:'最初30gは円、残り70gは中心'},{time:35,amount:100,cumulative:200}]},
+{id:'april-fast',name:'高温短時間',author:'April',desc:'短めに収め軽やかな甘さ。',coffee:13,water:200,grind:'中細挽き',temp:92,pours:2,totalTime:'2:35',steps:[{time:0,amount:100,cumulative:100},{time:32,amount:100,cumulative:200}]}
+]},
+orea:{name:'Orea Brewer',cat:'wave',desc:'ゼロバイパス寄り。フィルターで味を大きく変えられる。',recipes:[
+{id:'orea-base',name:'Base One',author:'OREA公式',desc:'波形フィルターで明るさ重視。',coffee:12,water:200,grind:'中挽き',temp:96,pours:4,totalTime:'2:15',steps:[{time:0,amount:50,cumulative:50},{time:40,amount:50,cumulative:100},{time:70,amount:50,cumulative:150},{time:100,amount:50,cumulative:200}]},
+{id:'orea-fine',name:'The Fine',author:'OREA',desc:'シングルポアで高い抽出感。',coffee:12,water:200,grind:'細挽き',temp:94,pours:1,totalTime:'2:00',steps:[{time:0,amount:200,cumulative:200,note:'最初50gゆっくり円、残り150g中心'}]}
+]},
+fellow:{name:'Fellow Stagg[X]',cat:'wave',desc:'急角度フラットボトム。熱保持性が高い。',recipes:[
+{id:'fellow-basic',name:'公式ベーシック',author:'Fellow',desc:'40〜60gずつ積み上げるシンプル手順。',coffee:20,water:300,grind:'中細挽き',temp:96,pours:6,totalTime:'2:45',steps:[{time:0,amount:40,cumulative:40},{time:30,amount:50,cumulative:90},{time:50,amount:50,cumulative:140},{time:70,amount:50,cumulative:190},{time:90,amount:55,cumulative:245},{time:110,amount:55,cumulative:300}]},
+{id:'fellow-pulse',name:'Pulse+Agitation',author:'Fellow',desc:'パルスとスワールで均一な流れ。',coffee:20,water:340,grind:'中細挽き',temp:97,pours:5,totalTime:'3:00',steps:[{time:0,amount:60,cumulative:60},{time:40,amount:100,cumulative:160},{time:60,amount:60,cumulative:220},{time:80,amount:60,cumulative:280},{time:100,amount:60,cumulative:340}]}
+]},
+switch_:{name:'HARIO Switch',cat:'hybrid',desc:'浸漬と透過を切り替えられるハイブリッド器具。',recipes:[
+{id:'switch-immersion',name:'フルイマージョン',author:'HARIO公式',desc:'弁を閉じたまま全量投入し浸漬。',coffee:20,water:240,grind:'中細挽き',temp:93,pours:1,totalTime:'2:30',steps:[{time:0,amount:240,cumulative:240,note:'スイッチ閉で注ぐ。2:00で開く'}]},
+{id:'switch-hybrid',name:'Kurasu Hybrid',author:'Kurasu',desc:'前半浸漬、後半ドリップ。',coffee:10,water:160,grind:'中挽き',temp:92,pours:3,totalTime:'2:00',steps:[{time:0,amount:40,cumulative:40,note:'スイッチ閉。0:20で開く'},{time:40,amount:60,cumulative:100},{time:70,amount:60,cumulative:160}]},
+{id:'switch-kasuya',name:'粕谷哲 新レシピ',author:'粕谷 哲',desc:'高温透過→低温浸漬。',coffee:20,water:280,grind:'中挽き',temp:90,pours:3,totalTime:'3:00',steps:[{time:0,amount:60,cumulative:60},{time:30,amount:60,cumulative:120},{time:75,amount:160,cumulative:280,note:'スイッチ閉。1:45で開く'}]}
+]},
+clever:{name:'Clever Dripper',cat:'hybrid',desc:'浸漬・透過ハイブリッド。技術差が出にくく安定。',recipes:[
+{id:'clever-clarity',name:'3分浸漬',author:'Clarity Coffee',desc:'フルイマージョン型で厚みと均一性。',coffee:20,water:320,grind:'粗挽き',temp:97,pours:1,totalTime:'3:30',steps:[{time:0,amount:320,cumulative:320,note:'2:00で攪拌、3:00で排液'}]},
+{id:'clever-hoffmann',name:'Hoffmann系',author:'James Hoffmann',desc:'水先行・粉後入れでクリーン。',coffee:15,water:250,grind:'中粗挽き',temp:99,pours:1,totalTime:'3:00',steps:[{time:0,amount:250,cumulative:250,note:'先にお湯、後から粉。2:30排液'}]},
+{id:'clever-sca',name:'SCA推奨系',author:'SCA',desc:'細挽き・3分30秒でドローダウン。',coffee:10,water:180,grind:'細挽き',temp:96,pours:1,totalTime:'4:00',steps:[{time:0,amount:180,cumulative:180,note:'1:30で攪拌、3:30で排液'}]}
+]},
+chemex:{name:'CHEMEX',cat:'other',desc:'極厚フィルターによる高い透明感が特徴。',recipes:[
+{id:'chemex-stumptown',name:'Stumptown 3段階',author:'Stumptown',desc:'クリーンさを保ちながら安定。',coffee:42,water:700,grind:'中粗挽き',temp:96,pours:3,totalTime:'4:00',steps:[{time:0,amount:150,cumulative:150},{time:45,amount:300,cumulative:450},{time:105,amount:250,cumulative:700}]},
+{id:'chemex-equator',name:'Equator Chemex',author:'Equator',desc:'90gブルーム後に210gずつ。',coffee:45,water:720,grind:'中粗挽き',temp:96,pours:4,totalTime:'4:30',steps:[{time:0,amount:90,cumulative:90},{time:30,amount:210,cumulative:300},{time:90,amount:210,cumulative:510},{time:150,amount:210,cumulative:720}]},
+{id:'chemex-hoffmann',name:'Hoffmann Chemex',author:'James Hoffmann',desc:'攪拌とシェイクで均一化。',coffee:30,water:500,grind:'中細挽き',temp:95,pours:3,totalTime:'4:10',steps:[{time:0,amount:75,cumulative:75},{time:45,amount:225,cumulative:300},{time:75,amount:200,cumulative:500,note:'1:45で攪拌、2:00でシェイク'}]}
+]},
+torch:{name:'Torch Mountain',cat:'other',desc:'底部大穴と段差リブで自然な抜けと接触時間を両立。',recipes:[
+{id:'torch-kurasu',name:'Kurasu Torch',author:'Kurasu',desc:'甘さ・酸・コクのバランス。',coffee:14,water:210,grind:'中挽き',temp:91,pours:3,totalTime:'2:00',steps:[{time:0,amount:30,cumulative:30},{time:30,amount:70,cumulative:100},{time:60,amount:110,cumulative:210}]}
+]},
+sdripper:{name:'S-Dripper',cat:'other',desc:'穏やかなパルス注湯が合わせやすい個性派。',recipes:[
+{id:'sdripper-basic',name:'ベーシックレシピ',author:'S-Dripper',desc:'湯位を保ちながら抽出。',coffee:15,water:240,grind:'中挽き',temp:91,pours:4,totalTime:'2:45',steps:[{time:0,amount:40,cumulative:40},{time:40,amount:70,cumulative:110},{time:70,amount:70,cumulative:180},{time:100,amount:60,cumulative:240}]}
+]},
+tricolate:{name:'Tricolate',cat:'other',desc:'ゼロバイパス設計。低攪拌で高抽出を狙う。',recipes:[
+{id:'tricolate-basic',name:'伝統的1杯',author:'Tricolate',desc:'ブルーム後に全量。3〜4分台。',coffee:15,water:250,grind:'中粗挽き',temp:99,pours:2,totalTime:'3:30',steps:[{time:0,amount:35,cumulative:35},{time:35,amount:215,cumulative:250}]},
+{id:'tricolate-high',name:'高抽出レシピ',author:'Tricolate',desc:'細挽き・長時間型で高抽出率。',coffee:10,water:220,grind:'細挽き',temp:99,pours:2,totalTime:'6:00',steps:[{time:0,amount:25,cumulative:25},{time:35,amount:195,cumulative:220,note:'1:30〜2:00で軽くスワール'}]}
+]}
+};
+const BEAN_CATALOG=[{country:'ブラジル',beans:[{name:'ブラジル・セルトン',flavor:'チョコレート、アプリコット、アーモンド',roast:'中煎り'},{name:'ブラジル・サマンバイア',flavor:'カシューナッツ、キャラメル、オレンジ',roast:'中煎り'},{name:'ブラジル・アグア・リンパ',flavor:'オレンジ、プルーン',roast:'中煎り'}]},{country:'コロンビア',beans:[{name:'コロンビア・ラ・マリア',flavor:'ストロベリー、チョコレート、マンゴー',roast:'浅〜中煎り'},{name:'コロンビア・ロス・ノガレス',flavor:'青りんご、グレープ',roast:'中煎り'},{name:'コロンビア・ブエナ・ビスタ',flavor:'オレンジ、アプリコット、ざくろ',roast:'中煎り'}]},{country:'パナマ',beans:[{name:'パナマ・ママ・カタ・ゲイシャ',flavor:'ジャスミン、マスカット、ラズベリー',roast:'浅〜中煎り'}]},{country:'コスタリカ',beans:[{name:'コスタリカ・モンテ・コペイ',flavor:'アプリコット、りんご、キャラメル',roast:'浅〜中煎り'},{name:'コスタリカ・シン・リミテス',flavor:'オレンジ、マスカット、黒みつ',roast:'中煎り'},{name:'コスタリカ・ブルマス',flavor:'ダークチョコレート、キャラメル',roast:'深煎り'}]},{country:'エルサルバドル',beans:[{name:'エルサルバドル・サンタ・エレナ',flavor:'ナッツ、青りんご',roast:'中〜深煎り'},{name:'エルサルバドル・ラ・クンブレ',flavor:'ピーチ、グレープ、ブラックティー',roast:'中煎り'}]},{country:'グアテマラ',beans:[{name:'グアテマラ・ラ・ベイヤ・パカマラ',flavor:'アプリコット、ピーチ、フローラル',roast:'中煎り'},{name:'グアテマラ・エル・インヘルト',flavor:'グレープ、りんご、プラム',roast:'中煎り'},{name:'グアテマラ・サン・ヘラルド',flavor:'ダークチョコレート、キャラメル',roast:'深煎り'}]},{country:'ホンジュラス',beans:[{name:'ホンジュラス・ヘナーロ・アギラール',flavor:'青りんご、ミルクチョコレート',roast:'中煎り'},{name:'ホンジュラス・エル・プエンテ・ゲイシャ',flavor:'カモミール、青りんご、メイプル',roast:'中煎り'},{name:'ホンジュラス・オルランド・アリータ',flavor:'メイプルシロップ、ピーチ',roast:'中煎り'}]},{country:'ボリビア',beans:[{name:'ボリビア・タイピプラヤ',flavor:'りんご、チェリー、ヘーゼルナッツ',roast:'中煎り'},{name:'ボリビア・アグロ・タケシ・ゲイシャ',flavor:'ジャスミン、レモンティー、マスカット',roast:'中煎り'}]},{country:'エチオピア',beans:[{name:'エチオピア・ニグセ・ゲメダ・ムデ',flavor:'ジャスミン、ピーチ、マンゴー',roast:'中煎り'},{name:'エチオピア・ゴラ・コン',flavor:'レモングラス、はちみつ、りんご',roast:'中煎り'},{name:'エチオピア・シフェラウ・ジグソ',flavor:'オレンジ、ストロベリー、ブルーベリー',roast:'中煎り'}]},{country:'ケニア',beans:[{name:'ケニア・カグモイニ',flavor:'ラズベリー、グレープ、マンダリン',roast:'中煎り'},{name:'ケニア・キニャリ・ピーベリー',flavor:'カシス、オレンジ、黒糖',roast:'中煎り'}]},{country:'インドネシア',beans:[{name:'インドネシア・スマトラ・タケンゴン',flavor:'ビターチョコ、ハーブ、キャラメル',roast:'深煎り'},{name:'インドネシア・マンデリン・ワハナ',flavor:'ダークチョコレート、メロン',roast:'中〜深煎り'}]},{country:'その他',beans:[{name:'ドミニカ・ノエル・ディアス',flavor:'ストロベリー、プルーン、黒糖',roast:'中煎り'},{name:'ペルー・ラ・ロマ',flavor:'りんご、メイプルシロップ',roast:'中煎り'},{name:'インド・カラディカン',flavor:'ブルーベリー、アーモンド',roast:'中煎り'}]}];
+const CUP_PROFILE_ITEMS=[]; // kept for backward compat in history
+const FLAVOR_WHEEL=[
+{cat:'フルーツ',icon:'🍓',color:'#e85d75',subs:[
+{mid:'ベリー',items:['ブラックベリー','ラズベリー','ブルーベリー','ストロベリー']},
+{mid:'ドライフルーツ',items:['レーズン','プルーン']},
+{mid:'その他の果実',items:['ココナッツ','チェリー','ザクロ','パイナップル','マスカット','青リンゴ','桃','洋梨']},
+{mid:'柑橘類',items:['グレープフルーツ','オレンジ','レモン','ライム']}
+]},
+{cat:'花',icon:'🌸',color:'#d4739a',subs:[
+{mid:'花',items:['カモミール','ローズ','ジャスミン']},
+{mid:'紅茶',items:['紅茶']}
+]},
+{cat:'甘味',icon:'🍯',color:'#e8a838',subs:[
+{mid:'甘い香り',items:['総合的な甘味','甘い香り']},
+{mid:'バニラ',items:['バニラ','バニラエッセンス']},
+{mid:'糖蜜系',items:['黒砂糖','ハチミツ','キャラメリゼ','メイプルシロップ','シロップ']}
+]},
+{cat:'ナッツ／ココア',icon:'🍫',color:'#a0724a',subs:[
+{mid:'ナッツ',items:['ピーナッツ','ヘーゼルナッツ','アーモンド']},
+{mid:'ココア',items:['ダークチョコレート','チョコレート','ココア']}
+]},
+{cat:'香辛料',icon:'🌿',color:'#c4853a',subs:[
+{mid:'スパイス',items:['コショウ','唐辛子','アニス','ナツメグ','シナモン','クローブ']}
+]},
+{cat:'焙煎',icon:'🔥',color:'#8b6242',subs:[
+{mid:'穀物',items:['麦芽','穀物']},
+{mid:'焦げ臭',items:['焦げ臭','煙','灰っぽい','燃えたゴム臭']},
+{mid:'タバコ',items:['タバコ','パイプタバコ']}
+]},
+{cat:'その他',icon:'🧪',color:'#7a8a6a',subs:[
+{mid:'化学薬品',items:['ゴム','スカンクの悪臭','ガソリン','消毒薬','塩素']},
+{mid:'紙／カビ',items:['防腐剤','ブイヨン','獣臭','カビたパン','苦い薬','木材','紙','ダンボール','カビ臭い埃','カビ／湿気','カビ臭い土']}
+]},
+{cat:'野菜',icon:'🥬',color:'#6a9a5a',subs:[
+{mid:'オイル／植物',items:['オリーブオイル','生豆臭','未成熟な野菜','さやえんどう','生鮮野菜','ホウレンソウ','植物','干し草','ハーブ']}
+]},
+{cat:'酸味／発酵',icon:'🍷',color:'#9a5a7a',subs:[
+{mid:'酸味',items:['酸っぱい香り','酢','ぎんなん臭い','汗・足のにおい','クエン酸','リンゴ酸']},
+{mid:'酒／発酵',items:['赤ワイン','ウィスキー','発酵','発酵しすぎ']}
+]}
+];
+const GRIND_LABELS={'粗挽き':'Coarse','中粗挽き':'Med-Coarse','中挽き':'Medium','中挽き前後':'Medium','中挽き（やや細め）':'Med-Fine','中挽き（やや粗め）':'Med-Coarse','中細挽き':'Med-Fine','細挽き':'Fine'};
+const GRIND_OPTIONS=['粗挽き','中粗挽き','中挽き','中細挽き','細挽き'];
+
+let currentMethod=null,currentRecipe=null,currentBean='',customRecipe=null;
+let brewState={running:false,started:false,paused:true,startTime:0,elapsed:0,currentPour:0,pourLog:[],animFrame:null};
+let currentRating=0,tasteX=50,tasteY=50,cupScores={},selectedFlavors=[];
+CUP_PROFILE_ITEMS.forEach(i=>cupScores[i.key]=6);
+
+function loadHistory(){try{return JSON.parse(localStorage.getItem('cbh')||'[]')}catch(e){return[]}}
+function saveHistory(h){localStorage.setItem('cbh',JSON.stringify(h))}
+function loadFavBeans(){try{return JSON.parse(localStorage.getItem('cbf')||'[]')}catch(e){return[]}}
+function saveFavBeans(b){localStorage.setItem('cbf',JSON.stringify(b))}
+function fmtTime(s){return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`}
+function R(){return customRecipe||currentRecipe}
+
+function getMethodSVG(k){const m=METHODS_DATA[k];if(!m)return DRIPPER_CATEGORIES[0].icon;const cat=DRIPPER_CATEGORIES.find(c=>c.key===m.cat);return cat?cat.icon:DRIPPER_CATEGORIES[0].icon}
+
+let currentCatKey=null;
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function switchTab(tab){document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));if(tab==='prepare'){document.getElementById('tab-prepare').classList.add('active');showScreen('screen-methods')}else{document.getElementById('tab-history').classList.add('active');showScreen('screen-history');renderHistory()}}
+
+function renderMethodsGrid(){const g=document.getElementById('methodsGrid');g.innerHTML='';DRIPPER_CATEGORIES.forEach(cat=>{const c=document.createElement('div');c.className='method-card';c.onclick=()=>selectCategory(cat.key);c.innerHTML=`<div class="method-icon">${cat.icon}</div><div class="method-name">${cat.name}</div>`;g.appendChild(c)})}
+function selectCategory(catKey){currentCatKey=catKey;const cat=DRIPPER_CATEGORIES.find(c=>c.key===catKey);document.getElementById('drippersTitle').textContent=cat.name;renderDripperList(catKey);showScreen('screen-drippers')}
+function renderDripperList(catKey){const l=document.getElementById('dripperList');const cat=DRIPPER_CATEGORIES.find(c=>c.key===catKey);const drippers=Object.entries(METHODS_DATA).filter(([k,m])=>m.cat===catKey);l.innerHTML=`<p style="font-size:12px;color:var(--text3);margin-bottom:16px;line-height:1.5">${cat.desc}</p>`;drippers.forEach(([k,m])=>{const c=document.createElement('div');c.className='recipe-card';c.onclick=()=>selectMethod(k);c.innerHTML=`<h3>${m.name}</h3><p>${m.desc}</p><div class="recipe-meta"><span>${m.recipes.length} レシピ</span></div>`;l.appendChild(c)})}
+function selectMethod(k){currentMethod=k;document.getElementById('recipesTitle').textContent=METHODS_DATA[k].name;renderRecipeList(METHODS_DATA[k]);showScreen('screen-recipes')}
+function renderRecipeList(m){const l=document.getElementById('recipeList');l.innerHTML=`<p style="font-size:12px;color:var(--text3);margin-bottom:16px;line-height:1.5">${m.desc}</p>`;m.recipes.forEach(r=>{const c=document.createElement('div');c.className='recipe-card';c.onclick=()=>selectRecipe(r);c.innerHTML=`<h3>${r.name}</h3><p>${r.desc}</p><div class="recipe-meta"><span>${r.coffee}g / ${r.water}g</span><span>${r.grind}</span><span>${r.temp}℃</span><span>${r.pours}投</span></div>`;l.appendChild(c)})}
+function selectRecipe(r){currentRecipe={...r,steps:r.steps.map(s=>({...s}))};customRecipe=null;currentBean='';updatePrepareScreen();showScreen('screen-prepare')}
+function goBackFromPrepare(){showScreen('screen-recipes')}
+
+function updatePrepareScreen(){const r=R(),m=METHODS_DATA[currentMethod];const catIcon=getMethodSVG(currentMethod);document.getElementById('dripperInfo').innerHTML=`<div class="icon-circle">${catIcon}</div><div class="dripper-label"><h3>${m.name}</h3><p>${r.name}</p></div><span class="arrow" onclick="goBackFromPrepare()">›</span>`;document.getElementById('beanLabel').textContent=currentBean||'Select coffee beans';document.getElementById('rcCoffee').textContent=r.coffee+'g';document.getElementById('rcWater').textContent=r.water+'g';document.getElementById('rcGrinder').textContent=GRIND_LABELS[r.grind]||r.grind;document.getElementById('rcTemp').textContent=r.temp+'℃'}
+
+// Inline edit
+function inlineEdit(field){const r=R(),box=document.getElementById('inlineEditBox');let h='';
+if(field==='coffee')h=`<h4>コーヒー粉 (g)</h4><input type="number" id="ieVal" value="${r.coffee}" step="0.5">`;
+else if(field==='water')h=`<h4>お湯 (g)</h4><input type="number" id="ieVal" value="${r.water}" step="1">`;
+else if(field==='temp')h=`<h4>湯温 (℃)</h4><input type="number" id="ieVal" value="${r.temp}" step="1">`;
+else if(field==='grind')h=`<h4>挽き目</h4><select id="ieVal">${GRIND_OPTIONS.map(g=>`<option value="${g}" ${r.grind===g?'selected':''}>${g} (${GRIND_LABELS[g]})</option>`).join('')}</select>`;
+h+=`<div class="btn-row"><button class="btn-cancel" onclick="closeInlineEdit()">キャンセル</button><button class="btn-ok" onclick="applyInlineEdit('${field}')">OK</button></div>`;
+box.innerHTML=h;document.getElementById('inlineEditOverlay').classList.add('active');setTimeout(()=>{const e=document.getElementById('ieVal');if(e)e.focus()},100)}
+function closeInlineEdit(){document.getElementById('inlineEditOverlay').classList.remove('active')}
+function applyInlineEdit(field){const val=document.getElementById('ieVal').value;if(!customRecipe)customRecipe={...currentRecipe,steps:currentRecipe.steps.map(s=>({...s}))};
+if(field==='coffee')customRecipe.coffee=parseFloat(val)||customRecipe.coffee;
+else if(field==='water'){const nw=parseFloat(val)||customRecipe.water,ratio=nw/customRecipe.water;customRecipe.water=nw;let c=0;customRecipe.steps.forEach(s=>{s.amount=Math.round(s.amount*ratio*10)/10;c+=s.amount;s.cumulative=c})}
+else if(field==='temp')customRecipe.temp=parseFloat(val)||customRecipe.temp;
+else if(field==='grind')customRecipe.grind=val;
+updatePrepareScreen();closeInlineEdit();
+if(document.getElementById('screen-summary').classList.contains('active')){const r=R();renderSummaryGrid(r,Math.round(brewState.elapsed/1000))}}
+
+// Bean
+function openBeanModal(){document.getElementById('beanModal').classList.add('active');document.getElementById('beanNameInput').value=currentBean;switchBeanTab('input')}
+function closeBeanModal(){document.getElementById('beanModal').classList.remove('active')}
+function switchBeanTab(t){['input','favorites','catalog'].forEach(x=>{document.getElementById('btab-'+x).classList.toggle('active',x===t);document.getElementById('beanTab'+x.charAt(0).toUpperCase()+x.slice(1)).style.display=x===t?'block':'none'});if(t==='favorites')renderFavBeans();if(t==='catalog')renderCatalog()}
+function selectCustomBean(){const n=document.getElementById('beanNameInput').value.trim();if(n){currentBean=n;updatePrepareScreen();closeBeanModal()}}
+function addToFavorites(){const n=document.getElementById('beanNameInput').value.trim();if(!n)return;const f=loadFavBeans();if(!f.includes(n)){f.push(n);saveFavBeans(f)}currentBean=n;updatePrepareScreen();closeBeanModal()}
+function renderFavBeans(){const l=document.getElementById('favBeansList'),f=loadFavBeans();if(!f.length){l.innerHTML='<div class="empty-state"><p>お気に入りの豆がありません</p></div>';return}l.innerHTML=f.map((b,i)=>`<div class="fav-bean-item" onclick="currentBean='${b.replace(/'/g,"\\'")}';updatePrepareScreen();closeBeanModal()"><span class="name">${b}</span><button class="fav-bean-remove" onclick="event.stopPropagation();const f=loadFavBeans();f.splice(${i},1);saveFavBeans(f);renderFavBeans()">✕</button></div>`).join('')}
+function renderCatalog(){document.getElementById('catalogList').innerHTML=BEAN_CATALOG.map(c=>`<div class="catalog-country"><h4>${c.country}</h4>${c.beans.map(b=>`<div class="catalog-bean" onclick="currentBean='${b.name.replace(/'/g,"\\'")}';updatePrepareScreen();closeBeanModal()"><div class="name">${b.name}</div><div class="flavor">${b.flavor}（${b.roast}）</div></div>`).join('')}</div>`).join('')}
+
+// Full edit modal
+function openEditRecipe(){const r=R(),body=document.getElementById('editModalBody');body.innerHTML=`<div class="edit-field"><label>コーヒー粉 (g)</label><div class="edit-row"><input type="number" class="edit-input" id="editCoffee" value="${r.coffee}"><span class="edit-unit">g</span></div></div><div class="edit-field"><label>お湯 (g)</label><div class="edit-row"><input type="number" class="edit-input" id="editWater" value="${r.water}"><span class="edit-unit">g</span></div></div><div class="edit-field"><label>湯温 (℃)</label><div class="edit-row"><input type="number" class="edit-input" id="editTemp" value="${r.temp}"><span class="edit-unit">℃</span></div></div><div class="edit-field"><label>挽き目</label><select class="bean-input" id="editGrind" style="padding:10px 16px">${GRIND_OPTIONS.map(g=>`<option value="${g}" ${r.grind===g?'selected':''}>${g}</option>`).join('')}</select></div><div class="edit-field"><label>注湯ステップ</label><div id="editSteps">${r.steps.map((s,i)=>`<div class="edit-row" style="margin-bottom:8px"><span style="font-size:12px;color:var(--text3);min-width:30px">${i+1}投</span><input type="number" class="edit-input" style="width:60px" id="est${i}" value="${s.time}"><span class="edit-unit">秒</span><input type="number" class="edit-input" style="width:60px" id="esa${i}" value="${Math.round(s.amount)}"><span class="edit-unit">g</span></div>`).join('')}</div></div><button class="btn-primary" onclick="applyFullEdit()">適用</button><button class="btn-secondary" onclick="customRecipe=null;updatePrepareScreen();closeEditModal()">リセット</button>`;document.getElementById('editModal').classList.add('active')}
+function closeEditModal(){document.getElementById('editModal').classList.remove('active')}
+function applyFullEdit(){const r={...(R())};r.coffee=parseFloat(document.getElementById('editCoffee').value)||r.coffee;r.water=parseFloat(document.getElementById('editWater').value)||r.water;r.temp=parseFloat(document.getElementById('editTemp').value)||r.temp;r.grind=document.getElementById('editGrind').value;const ns=[];for(let i=0;i<currentRecipe.steps.length;i++){const t=parseFloat(document.getElementById('est'+i).value)||0,a=parseFloat(document.getElementById('esa'+i).value)||0,c=ns.length?ns[ns.length-1].cumulative+a:a;ns.push({time:t,amount:a,cumulative:c,note:currentRecipe.steps[i].note})}r.steps=ns;r.water=ns[ns.length-1].cumulative;customRecipe=r;updatePrepareScreen();closeEditModal()}
+
+// ===== BREWING =====
+function startBrewing(){const r=R();brewState={running:true,started:false,paused:true,startTime:0,elapsed:0,currentPour:0,pourLog:[{time:0,weight:0}],animFrame:null};document.getElementById('brewDripperName').textContent=METHODS_DATA[currentMethod].name;document.getElementById('brewTimer').textContent='00:00.0';document.getElementById('waterFill').style.height='0%';document.getElementById('brewStartOverlay').style.display='flex';document.getElementById('brewInstruction').textContent='「開始」を押してスタート';updateBrewTargetTime();updateBrewControls();showScreen('screen-brewing');document.querySelector('.tab-bar').style.display='none';
+const step=r.steps[0];if(step){document.getElementById('brewTargetWeight').textContent=step.cumulative.toFixed(1)+'g';document.getElementById('brewCurrentWeight').textContent='0g';document.getElementById('brewPourAmt').textContent=Math.round(step.amount)+'g'}}
+
+function actuallyStartBrew(){brewState.started=true;brewState.paused=false;brewState.startTime=Date.now();document.getElementById('brewStartOverlay').style.display='none';brewLoop()}
+
+function brewLoop(){if(!brewState.running||!brewState.started)return;if(!brewState.paused)brewState.elapsed=Date.now()-brewState.startTime;
+const r=R(),sec=brewState.elapsed/1000,m=Math.floor(sec/60),s=Math.floor(sec%60),t=Math.floor((sec*10)%10);
+document.getElementById('brewTimer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${t}`;
+const step=r.steps[brewState.currentPour];
+if(step){document.getElementById('brewTargetWeight').textContent=step.cumulative.toFixed(1)+'g';
+const prevCum=brewState.currentPour>0?r.steps[brewState.currentPour-1].cumulative:0;
+const pourDur=15,tSince=sec-step.time,prog=Math.max(0,Math.min(1,tSince/pourDur));
+const cw=prevCum+(step.amount*prog),fp=(cw/r.water)*100;
+document.getElementById('waterFill').style.height=Math.min(fp,85)+'%';
+document.getElementById('brewCurrentWeight').textContent=Math.round(cw)+'g';
+document.getElementById('brewPourAmt').textContent=Math.round(step.amount)+'g';
+document.getElementById('pourIndicator').style.height=(prog*100)+'%';
+let instr=`${brewState.currentPour+1}投目: ${Math.round(step.amount)}gを注ぐ（累計 ${Math.round(step.cumulative)}g）`;
+if(step.note)instr+=`\n${step.note}`;
+document.getElementById('brewInstruction').textContent=instr;
+if(brewState.currentPour<r.steps.length-1){const nx=r.steps[brewState.currentPour+1];if(sec>=nx.time){logPour(sec,r.steps[brewState.currentPour].cumulative);brewState.currentPour++;updateBrewControls();updateBrewTargetTime()}}}
+brewState.animFrame=requestAnimationFrame(brewLoop)}
+
+function updateBrewTargetTime(){const r=R(),idx=brewState.currentPour,step=r.steps[idx];if(!step)return;const endTime=idx<r.steps.length-1?r.steps[idx+1].time:step.time+30;document.getElementById('brewTargetTime').innerHTML=`Target Time　<span>${idx+1}投目 ${fmtTime(endTime)}</span>`}
+
+function updateBrewControls(){const r=R(),isLast=brewState.currentPour>=r.steps.length-1;const c=document.getElementById('brewControls');
+if(isLast)c.innerHTML=`<button class="brew-finish-btn" onclick="finishBrewing()">出来上がり</button>`;
+else c.innerHTML=`<button class="brew-ctrl-btn" onclick="prevPour()">‹</button><button class="brew-ctrl-btn primary" id="brewPlayPause" onclick="toggleBrewPause()"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" rx="1" fill="var(--text)"/><rect x="11" y="2" width="4" height="14" rx="1" fill="var(--text)"/></svg></button><button class="brew-ctrl-btn" onclick="nextPour()">›</button>`}
+
+function logPour(t,w){brewState.pourLog.push({time:t,weight:w})}
+function toggleBrewPause(){if(!brewState.started)return;const b=document.getElementById('brewPlayPause');if(brewState.paused){brewState.paused=false;brewState.startTime=Date.now()-brewState.elapsed;if(b)b.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" rx="1" fill="var(--text)"/><rect x="11" y="2" width="4" height="14" rx="1" fill="var(--text)"/></svg>';brewLoop()}else{brewState.paused=true;if(b)b.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18"><polygon points="4,2 16,9 4,16" fill="var(--text)"/></svg>';cancelAnimationFrame(brewState.animFrame)}}
+function prevPour(){if(brewState.currentPour>0){brewState.currentPour--;updateBrewControls();updateBrewTargetTime()}}
+function nextPour(){const r=R();if(brewState.currentPour<r.steps.length-1){logPour(brewState.elapsed/1000,r.steps[brewState.currentPour].cumulative);brewState.currentPour++;updateBrewControls();updateBrewTargetTime()}}
+function cancelBrewing(){brewState.running=false;cancelAnimationFrame(brewState.animFrame);document.querySelector('.tab-bar').style.display='flex';showScreen('screen-prepare')}
+function finishBrewing(){brewState.running=false;cancelAnimationFrame(brewState.animFrame);const r=R();logPour(brewState.elapsed/1000,r.water);document.querySelector('.tab-bar').style.display='flex';currentRating=0;tasteX=50;tasteY=50;selectedFlavors=[];renderSummary();showScreen('screen-summary')}
+
+// ===== SUMMARY =====
+function renderSummary(){const r=R(),now=new Date();document.getElementById('summaryDate').textContent=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;drawPourChart();renderSummaryGrid(r,Math.round(brewState.elapsed/1000));
+const rc=document.getElementById('ratingContainer');rc.innerHTML='<label>Rating</label>';for(let i=1;i<=5;i++){const b=document.createElement('button');b.className='star-btn';b.textContent='★';b.onclick=()=>setRating(i);rc.appendChild(b)}
+document.getElementById('tasteX').value=tasteX;document.getElementById('tasteY').value=tasteY;updateTasteDot();renderFlavorTags();switchSummaryTab('summary')}
+
+function renderSummaryGrid(r,ts){const m=Math.floor(ts/60),s=ts%60;document.getElementById('summaryGrid').innerHTML=`<div class="summary-cell" onclick="inlineEdit('coffee')"><label>Coffee</label><div class="val">${r.coffee}g</div></div><div class="summary-cell" onclick="inlineEdit('water')"><label>Water</label><div class="val">${r.water}g</div></div><div class="summary-cell" onclick="inlineEdit('grind')"><label>Grinder</label><div class="val">${GRIND_LABELS[r.grind]||r.grind}</div></div><div class="summary-cell" onclick="inlineEdit('temp')"><label>Temperature</label><div class="val">${r.temp}℃</div></div><div class="summary-cell"><label>Brew Time</label><div class="val">${m}:${String(s).padStart(2,'0')}</div></div><div class="summary-cell"><label>Ratio</label><div class="val">1:${Math.round(r.water/r.coffee)}</div></div>`}
+
+function drawPourChart(){setTimeout(()=>{_drawChartOnCanvas('pourChartCanvas',R().steps,R().water)},50)}
+function drawHistoryChart(canvasId,steps,water){setTimeout(()=>{_drawChartOnCanvas(canvasId,steps,water)},80)}
+function _drawChartOnCanvas(canvasId,steps,water){const canvas=document.getElementById(canvasId);if(!canvas)return;const parent=canvas.parentElement;const cw=parent.clientWidth-32;if(cw<=0)return;canvas.style.width=cw+'px';canvas.style.height='140px';canvas.width=cw*2;canvas.height=280;const ctx=canvas.getContext('2d');ctx.scale(2,2);const w=cw,h=140;
+const pad={t:14,b:24,l:36,r:10},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
+ctx.clearRect(0,0,w*2,h*2);
+const lastStep=steps[steps.length-1];
+const maxT=lastStep.time+40;const maxW=water;
+ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=0.5;
+for(let i=0;i<=4;i++){const y=pad.t+(ph*i/4);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke()}
+ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px DM Sans';ctx.textAlign='right';
+for(let i=0;i<=4;i++){const y=pad.t+(ph*i/4),v=Math.round(maxW*(1-i/4));ctx.fillText(v+'',pad.l-4,y+3)}
+ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,0.25)';
+const stepInterval=maxT>180?60:30;
+for(let t=0;t<=maxT;t+=stepInterval){const x=pad.l+(t/maxT)*pw;ctx.fillText(fmtTime(t),x,h-5)}
+const pts=[{x:0,y:0}];
+steps.forEach((s,i)=>{
+  const prevCum=i>0?steps[i-1].cumulative:0;
+  pts.push({x:s.time,y:prevCum});
+  const pourEnd=Math.min(s.time+10, i<steps.length-1?steps[i+1].time:s.time+20);
+  pts.push({x:pourEnd,y:s.cumulative});
+});
+// Extend flat to end
+pts.push({x:maxT,y:lastStep.cumulative});
+// Draw the recipe line with gradient fill
+const grad=ctx.createLinearGradient(0,pad.t,w,pad.t);grad.addColorStop(0,'#d46a28');grad.addColorStop(1,'#e8a838');
+ctx.strokeStyle=grad;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';
+ctx.beginPath();
+pts.forEach((p,i)=>{const x=pad.l+(p.x/maxT)*pw,y=pad.t+ph-(p.y/maxW)*ph;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});
+ctx.stroke();
+// Fill under curve
+const lastPt=pts[pts.length-1];
+ctx.lineTo(pad.l+(lastPt.x/maxT)*pw,pad.t+ph);
+ctx.lineTo(pad.l,pad.t+ph);ctx.closePath();
+const fg=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);
+fg.addColorStop(0,'rgba(232,168,56,0.25)');fg.addColorStop(1,'rgba(232,168,56,0.02)');
+ctx.fillStyle=fg;ctx.fill();
+// Draw dots at step endpoints
+steps.forEach(s=>{const x=pad.l+(s.time/maxT)*pw,y=pad.t+ph-(s.cumulative/maxW)*ph;
+ctx.beginPath();ctx.arc(x+10/maxT*pw>w-pad.r?x:x,y<pad.t?pad.t:y,0,0,0);});
+}
+
+function setRating(n){currentRating=n;document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('active',i<n))}
+function switchSummaryTab(t){document.querySelectorAll('.summary-tab').forEach((b,i)=>b.classList.toggle('active',['summary','taste','cup'][i]===t));document.querySelectorAll('.summary-panel').forEach((p,i)=>p.classList.toggle('active',['summary','taste','cup'][i]===t))}
+function updateTasteDot(){tasteX=parseInt(document.getElementById('tasteX').value);tasteY=parseInt(document.getElementById('tasteY').value);const d=document.getElementById('tasteDot');d.style.left=tasteX+'%';d.style.top=(100-tasteY)+'%'}
+// ===== FLAVOR PICKER =====
+let fpLevel='cat',fpCatIdx=-1,fpMidIdx=-1;
+function renderFlavorTags(){const c=document.getElementById('flavorTags');if(!c)return;c.innerHTML=selectedFlavors.map((f,i)=>`<span class="flavor-tag">${f}<span class="tag-remove" onclick="removeFlavor(${i})">✕</span></span>`).join('')}
+function removeFlavor(i){selectedFlavors.splice(i,1);renderFlavorTags()}
+function openFlavorPicker(){fpLevel='cat';fpCatIdx=-1;fpMidIdx=-1;document.getElementById('flavorPickerOverlay').classList.add('active');renderFlavorLevel()}
+function closeFlavorPicker(){document.getElementById('flavorPickerOverlay').classList.remove('active')}
+function renderFlavorLevel(){
+const list=document.getElementById('fpList'),bc=document.getElementById('fpBreadcrumb'),search=document.getElementById('fpSearchBox');
+if(fpLevel==='cat'){
+document.getElementById('fpTitle').textContent='フレーバーを選択';
+bc.innerHTML='';search.style.display='none';
+list.innerHTML=FLAVOR_WHEEL.map((c,i)=>`<div class="fp-category"><button class="fp-cat-btn" onclick="fpSelectCat(${i})"><div class="fp-icon" style="background:${c.color}22;color:${c.color}">${c.icon}</div><div class="fp-label">${c.cat}<div class="fp-sublabel">${c.subs.map(s=>s.mid).join('・')}</div></div><span class="fp-arrow">›</span></button></div>`).join('');
+} else if(fpLevel==='mid'){
+const cat=FLAVOR_WHEEL[fpCatIdx];
+document.getElementById('fpTitle').textContent=cat.cat;
+bc.innerHTML=`<span onclick="fpLevel='cat';renderFlavorLevel()">カテゴリ</span><span class="bc-sep">›</span><span class="bc-current">${cat.cat}</span>`;
+search.style.display='none';
+list.innerHTML=cat.subs.map((s,i)=>`<div class="fp-category"><button class="fp-cat-btn" onclick="fpSelectMid(${i})"><div class="fp-icon" style="background:${cat.color}22;color:${cat.color}">${cat.icon}</div><div class="fp-label">${s.mid}<div class="fp-sublabel">${s.items.slice(0,4).join('、')}${s.items.length>4?'…':''}</div></div><span class="fp-arrow">›</span></button></div>`).join('');
+} else if(fpLevel==='items'){
+const cat=FLAVOR_WHEEL[fpCatIdx],mid=cat.subs[fpMidIdx];
+document.getElementById('fpTitle').textContent=mid.mid;
+bc.innerHTML=`<span onclick="fpLevel='cat';renderFlavorLevel()">カテゴリ</span><span class="bc-sep">›</span><span onclick="fpLevel='mid';renderFlavorLevel()">${cat.cat}</span><span class="bc-sep">›</span><span class="bc-current">${mid.mid}</span>`;
+search.style.display='block';document.getElementById('fpSearchInput').value='';
+renderItemsList(mid.items);
+}}
+function renderItemsList(items,filter=''){
+const list=document.getElementById('fpList');const filtered=filter?items.filter(it=>it.includes(filter)):items;
+list.innerHTML=filtered.map(it=>{const sel=selectedFlavors.includes(it);return `<button class="fp-item-btn${sel?' selected':''}" onclick="toggleFlavorItem('${it}',this)"><span class="fp-check">${sel?'✓':''}</span>${it}</button>`}).join('')+(!filtered.length?'<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">一致する項目がありません</div>':'')}
+function fpSelectCat(i){fpCatIdx=i;fpLevel='mid';renderFlavorLevel()}
+function fpSelectMid(i){fpMidIdx=i;fpLevel='items';renderFlavorLevel()}
+function toggleFlavorItem(name,el){const idx=selectedFlavors.indexOf(name);if(idx>=0)selectedFlavors.splice(idx,1);else selectedFlavors.push(name);renderFlavorTags();
+// Update button state
+if(el){el.classList.toggle('selected');el.querySelector('.fp-check').textContent=el.classList.contains('selected')?'✓':''}}
+function filterFlavors(){const q=document.getElementById('fpSearchInput').value.trim();if(fpLevel==='items'){const cat=FLAVOR_WHEEL[fpCatIdx],mid=cat.subs[fpMidIdx];renderItemsList(mid.items,q)}}
+
+function saveRecord(){const r=R(),ts=Math.round(brewState.elapsed/1000);const fmemo=document.getElementById('flavorMemo');const rec={id:Date.now(),date:new Date().toISOString(),method:currentMethod,methodName:METHODS_DATA[currentMethod].name,recipeName:r.name,bean:currentBean,coffee:r.coffee,water:r.water,temp:r.temp,grind:r.grind,brewTime:ts,rating:currentRating,tasteX,tasteY,flavors:[...selectedFlavors],flavorMemo:fmemo?fmemo.value:'',notes:document.getElementById('brewNotes').value,pourLog:brewState.pourLog,steps:r.steps.map(s=>({time:s.time,cumulative:s.cumulative}))};const h=loadHistory();h.unshift(rec);saveHistory(h);showScreen('screen-methods')}
+
+function renderHistory(){const l=document.getElementById('historyList'),hi=loadHistory();if(!hi.length){l.innerHTML='<div class="empty-state"><p>まだ記録がありません<br>コーヒーを淹れて記録しましょう</p></div>';return}l.innerHTML=hi.map((h,idx)=>{const d=new Date(h.date),ds=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const m=Math.floor(h.brewTime/60),s=h.brewTime%60;return `<div class="history-card" onclick="showHistoryDetail(${idx})"><div class="date">${ds}</div><h3>${h.methodName} — ${h.recipeName}</h3>${h.bean?`<div class="bean">${h.bean}</div>`:''}<div class="history-meta-row"><span>${h.coffee}g / ${h.water}g</span><span>${h.temp}℃</span><span>${m}:${String(s).padStart(2,'0')}</span></div><div class="history-stars">${'★'.repeat(h.rating)}${'☆'.repeat(5-h.rating)}</div></div>`}).join('')}
+
+function showHistoryDetail(idx){const hi=loadHistory();if(idx<0||idx>=hi.length)return;const h=hi[idx];const d=new Date(h.date),ds=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const m=Math.floor(h.brewTime/60),s=h.brewTime%60;
+const flavorHtml=h.flavors&&h.flavors.length?`<div class="flavor-section" style="margin-top:16px"><div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:10px">FLAVORS</div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${h.flavors.map(f=>`<span class="flavor-tag">${f}</span>`).join('')}</div>${h.flavorMemo?`<div style="margin-top:12px;font-size:13px;color:var(--text2);line-height:1.6;padding:10px 12px;background:var(--surface2);border-radius:var(--radius-sm)">${h.flavorMemo}</div>`:''}</div>`:'';
+const cupHtml=(!h.flavors||!h.flavors.length)&&h.cupScores?`<div class="cup-profile-container" style="margin-top:16px"><div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:12px">CUP PROFILE</div>${Object.entries(h.cupScores).map(([k,v])=>`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--text2)">${k}</span><span style="color:var(--amber)">${v.toFixed?v.toFixed(1):v}</span></div>`).join('')}</div>`:'';
+const methodKey=h.method||'v60';
+const hasSteps=h.steps&&h.steps.length>0;
+const chartHtml=hasSteps?`<div class="pour-chart"><h4>⇄ Pouring trend</h4><div class="date">${ds}</div><canvas id="historyChartCanvas" height="140"></canvas></div>`:'';
+document.getElementById('historyDetailContent').innerHTML=`
+<div class="dripper-info" style="border:none;padding:0 0 14px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.06)"><div class="icon-circle">${getMethodSVG(methodKey)}</div><div class="dripper-label"><h3>${h.methodName}</h3><p>${h.recipeName}</p></div></div>
+${h.bean?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px"><div style="width:8px;height:8px;border-radius:50%;background:var(--amber)"></div><span style="font-size:13px;color:var(--amber)">${h.bean}</span></div>`:''}
+<div style="font-size:11px;color:var(--text3);margin-bottom:4px">${ds}</div>
+${chartHtml}
+<div class="summary-grid"><div class="summary-cell"><label>Coffee</label><div class="val">${h.coffee}g</div></div><div class="summary-cell"><label>Water</label><div class="val">${h.water}g</div></div><div class="summary-cell"><label>Temp</label><div class="val">${h.temp}℃</div></div><div class="summary-cell"><label>Grind</label><div class="val">${GRIND_LABELS[h.grind]||'–'}</div></div><div class="summary-cell"><label>Time</label><div class="val">${m}:${String(s).padStart(2,'0')}</div></div><div class="summary-cell"><label>Rating</label><div class="val">${'★'.repeat(h.rating)||'–'}</div></div></div>
+${h.tasteX!==undefined?`<div class="taste-grid-container" style="margin-top:16px"><div style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:8px">TASTE PROFILE</div><div style="display:flex;justify-content:center"><div style="position:relative;width:160px;height:160px;border:1px solid rgba(255,255,255,0.15)"><div style="position:absolute;width:14px;height:14px;border-radius:50%;background:var(--amber);border:2px solid var(--text);transform:translate(-50%,-50%);left:${h.tasteX}%;top:${100-h.tasteY}%;box-shadow:0 0 10px var(--amber-glow)"></div></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px;width:160px;margin:4px auto 0"><span>Sour</span><span>Bitter</span></div></div>`:''}
+${flavorHtml}${cupHtml}
+${h.notes?`<div style="margin-top:16px;padding:14px;background:var(--surface);border-radius:var(--radius)"><label style="font-size:11px;color:var(--text3)">Notes</label><p style="font-size:13px;margin-top:6px;line-height:1.6">${h.notes}</p></div>`:''}
+<button class="btn-secondary" onclick="deleteRecord(${idx})" style="color:var(--red);border-color:var(--red);margin-top:20px">この記録を削除</button>`;
+showScreen('screen-history-detail');
+if(hasSteps)drawHistoryChart('historyChartCanvas',h.steps,h.water)}
+function deleteRecord(idx){if(!confirm('この記録を削除しますか？'))return;const hi=loadHistory();hi.splice(idx,1);saveHistory(hi);showScreen('screen-history');renderHistory()}
+
+renderMethodsGrid();
+const tasteDot=document.getElementById('tasteDot');let dragging=false;
+tasteDot.addEventListener('mousedown',()=>dragging=true);tasteDot.addEventListener('touchstart',e=>{dragging=true;e.preventDefault()},{passive:false});
+document.addEventListener('mousemove',e=>{if(dragging)moveTasteDot(e.clientX,e.clientY)});document.addEventListener('touchmove',e=>{if(dragging)moveTasteDot(e.touches[0].clientX,e.touches[0].clientY)});
+document.addEventListener('mouseup',()=>dragging=false);document.addEventListener('touchend',()=>dragging=false);
+function moveTasteDot(cx,cy){const g=document.getElementById('tasteGrid'),r=g.getBoundingClientRect();const x=Math.max(0,Math.min(100,((cx-r.left)/r.width)*100)),y=Math.max(0,Math.min(100,100-((cy-r.top)/r.height)*100));tasteX=Math.round(x);tasteY=Math.round(y);document.getElementById('tasteX').value=tasteX;document.getElementById('tasteY').value=tasteY;tasteDot.style.left=tasteX+'%';tasteDot.style.top=(100-tasteY)+'%'}
+document.getElementById('inlineEditOverlay').addEventListener('click',function(e){if(e.target===this)closeInlineEdit()});
+</script>
+</div>
+</body>
+</html>
